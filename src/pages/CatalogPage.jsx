@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useLoaderData, useSearchParams } from "react-router-dom";
+import { Navigate, useLoaderData, useSearchParams } from "react-router-dom";
 import catalog from "../data/catalog.json";
 
 const currency = new Intl.NumberFormat("id-ID", {
@@ -36,6 +36,15 @@ function CatalogPage() {
   const data = useLoaderData();
   const [searchParams, setSearchParams] = useSearchParams();
   const selection = getSelection(searchParams, data);
+  const normalizedSearchParams = new URLSearchParams();
+  if (selection.category) normalizedSearchParams.set("category", selection.category);
+  if (selection.subCategory) normalizedSearchParams.set("subCategory", selection.subCategory);
+  if (selection.brand) normalizedSearchParams.set("brand", selection.brand);
+  const normalizedSearch = normalizedSearchParams.toString();
+  const hasInvalidFilter =
+    (searchParams.get("category") ?? "") !== selection.category ||
+    (searchParams.get("subCategory") ?? "") !== selection.subCategory ||
+    (searchParams.get("brand") ?? "") !== selection.brand;
 
   const selectedCategory = data.categories.find((item) => item.id === selection.category);
   const selectedSubCategory = data.subCategories.find(
@@ -114,9 +123,18 @@ function CatalogPage() {
     ...(selectedBrand ? [{ label: selectedBrand.name }] : []),
   ];
 
+  if (hasInvalidFilter) {
+    return (
+      <Navigate
+        to={{ pathname: "/", search: normalizedSearch ? `?${normalizedSearch}` : "" }}
+        replace
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#f8f8f6] text-[#20211f]">
-      <header className="border-b border-black/[0.06] bg-[#f8f8f6]">
+      <header className="sticky top-0 z-50 border-b border-black/[0.06] bg-[#f8f8f6]">
         <div className="mx-auto flex h-[76px] max-w-[1320px] items-center justify-between px-5 sm:px-8 lg:max-w-none lg:px-12">
           <a className="brand-mark" href="/" aria-label="asliShop, beranda">
             asliShop
@@ -136,7 +154,7 @@ function CatalogPage() {
       </header>
 
       <main className="mx-auto max-w-[1320px] px-5 pb-20 sm:px-8 lg:max-w-none lg:px-12">
-        <section id="koleksi" className="relative overflow-hidden pb-12 pt-11 sm:pb-16 sm:pt-16 lg:pt-[76px]">
+        <section id="koleksi" className="relative overflow-hidden pt-11 sm:pt-16 lg:pt-[76px]">
           <div className="hero-orb hero-orb-one" aria-hidden="true" />
           <div className="hero-orb hero-orb-two" aria-hidden="true" />
           <div className="relative z-10 max-w-3xl">
@@ -150,54 +168,54 @@ function CatalogPage() {
               Seller di asliShop telah terverifikasi dan terus kami pantau, agar kamu bisa berbelanja dengan lebih aman dan nyaman.
             </p>
           </div>
-
-          <div className="mt-11 grid gap-3 rounded-[20px] border border-black/[0.06] bg-white/80 p-3 shadow-[0_8px_30px_rgba(27,30,22,0.035)] backdrop-blur sm:grid-cols-3 sm:gap-0 sm:p-2">
-            <FilterSelect
-              label="Kategori utama"
-              name="category"
-              value={selection.category}
-              options={data.categories}
-              placeholder="Pilih kategori"
-              onChange={(value) => updateFilter("category", value)}
-            />
-            <FilterSelect
-              label="Sub-kategori"
-              name="subCategory"
-              value={selection.subCategory}
-              options={availableSubCategories}
-              placeholder={selection.category ? "Pilih sub-kategori" : "Pilih kategori dulu"}
-              disabled={!selection.category}
-              onChange={(value) => updateFilter("subCategory", value)}
-            />
-            <FilterSelect
-              label="Merek"
-              name="brand"
-              value={selection.brand}
-              options={availableBrands}
-              placeholder={selection.subCategory ? "Pilih merek" : "Pilih sub-kategori dulu"}
-              disabled={!selection.subCategory}
-              onChange={(value) => updateFilter("brand", value)}
-            />
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 px-1">
-            <p className="text-[12px] leading-5 text-[#85867f]">
-              {selection.category
-                ? "Persempit pilihanmu dengan filter di atas."
-                : "Mulai dari kategori, lalu temukan pilihan yang paling sesuai."}
-            </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              disabled={!selection.category && !selection.subCategory && !selection.brand}
-              className="text-[12px] font-semibold text-[#3d4039] underline decoration-[#b6b8af] underline-offset-4 transition hover:text-[#777a71] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Reset filter
-            </button>
-          </div>
         </section>
 
-        <section id="produk" className="scroll-mt-8 border-t border-black/[0.07] pt-8 sm:pt-10">
+        <div className="sticky top-[88px] z-40 mt-11 grid gap-3 rounded-[20px] border border-black/[0.06] bg-white/95 p-3 shadow-[0_8px_30px_rgba(27,30,22,0.035)] backdrop-blur sm:grid-cols-3 sm:gap-0 sm:p-2">
+          <FilterSelect
+            label="Kategori utama"
+            name="category"
+            value={selection.category}
+            options={data.categories}
+            placeholder="Pilih kategori"
+            onChange={(value) => updateFilter("category", value)}
+          />
+          <FilterSelect
+            label="Sub-kategori"
+            name="subCategory"
+            value={selection.subCategory}
+            options={availableSubCategories}
+            placeholder={selection.category ? "Pilih sub-kategori" : "Pilih kategori dulu"}
+            disabled={!selection.category}
+            onChange={(value) => updateFilter("subCategory", value)}
+          />
+          <FilterSelect
+            label="Merek"
+            name="brand"
+            value={selection.brand}
+            options={availableBrands}
+            placeholder={selection.subCategory ? "Pilih merek" : "Pilih sub-kategori dulu"}
+            disabled={!selection.subCategory}
+            onChange={(value) => updateFilter("brand", value)}
+          />
+        </div>
+
+        <div className="mt-5 mb-12 flex flex-wrap items-center justify-between gap-3 px-1 sm:mb-16">
+          <p className="text-[12px] leading-5 text-[#85867f]">
+            {selection.category
+              ? "Persempit pilihanmu dengan filter di atas."
+              : "Mulai dari kategori, lalu temukan pilihan yang paling sesuai."}
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            disabled={!selection.category && !selection.subCategory && !selection.brand}
+            className="text-[12px] font-semibold text-[#3d4039] underline decoration-[#b6b8af] underline-offset-4 transition hover:text-[#777a71] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Reset filter
+          </button>
+        </div>
+
+        <section id="produk" className="scroll-mt-[332px] border-t border-black/[0.07] pt-8 sm:scroll-mt-[172px] sm:pt-10">
           <div className="mb-7 flex flex-col justify-between gap-5 sm:mb-9 sm:flex-row sm:items-end">
             <div>
               <nav aria-label="Breadcrumb">
@@ -234,7 +252,7 @@ function CatalogPage() {
           </div>
 
           {products.length > 0 ? (
-            <div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-5">
               {products.map((product) => {
                 const brand = data.brands.find((item) => item.id === product.brandId);
                 const subCategory = data.subCategories.find(
